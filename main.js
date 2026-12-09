@@ -23,6 +23,8 @@
         ["Boeing E-3G Sentry", "https://raw.githubusercontent.com/OC135/test8/refs/heads/main/e3gaircraft.json"],
         ["Boeing E-8C Joint-STARS", "https://raw.githubusercontent.com/OC135/test8/refs/heads/main/e8caircraft.json"],
         ["Boeing KC-135E Stratotanker", "https://raw.githubusercontent.com/OC135/test8/refs/heads/main/kc135eaircraft.json"],
+        ["Boeing KC-46A Pegasus", "https://raw.githubusercontent.com/OC135/test8/refs/heads/main/kc46aircraft.json"],
+        ["Boeing KC-767", "https://raw.githubusercontent.com/OC135/test8/refs/heads/main/kc767aircraft.json"],
         // ["機体名", "https://raw.githubusercontent.com/ユーザー/リポジトリ/refs/heads/main/aircraft.json"],
     ];
 
