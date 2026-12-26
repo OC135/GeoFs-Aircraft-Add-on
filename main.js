@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         GeoFS Extra Vehicles Add-on Loader
-// @version      5.1
-// @description  aircraft.json の raw URL・名前・機体IDを1行書くだけで、GeoFS Extra Vehicles の一覧に機体を追加する。導入者同士ならマルチプレイでも機体モデルとギアの出入りが見える（ギアドアは常時表示）
+// @version      5.2
+// @description  aircraft.json の raw URL・名前・機体ID・カテゴリを1行書くだけで、GeoFS Extra Vehicles の一覧に機体を追加する。導入者同士ならマルチプレイでも機体モデルとギアの出入りが見える（ギアドアは常時表示）
 // @match        https://geo-fs.com/geofs.php*
 // @match        https://*.geo-fs.com/geofs.php*
 // @icon         https://www.google.com/s2/favicons?sz=64&domain=geo-fs.com
@@ -13,8 +13,9 @@
 
     /* ------------------------------------------------------------------ *
      *  ★ ここに機体を追加する（1行 = 1機体）
-     *  書式:  ["表示名", "aircraft.json の raw URL", "機体ID", (任意)"マルチ用モデルURL", (任意)"マルチ用軽量モデルURL"],
+     *  書式:  ["表示名", "aircraft.json の raw URL", "機体ID", (任意)"マルチ用モデルURL", (任意)"マルチ用軽量モデルURL", (任意)"カテゴリ名"],
      *  ・機体IDは機体ごとに必ず別の値にする（GeoFS既存機体のIDとも重複禁止）
+     *  ・カテゴリ名を省略すると "Aircraft" に入ります（例: "Ground Vehicles"）
      *  ・マルチプレイで見せたい相手も、このアドオンと同じ一覧を入れる必要があります
      *  ・マルチ用モデルを省略すると、aircraft.json の root パーツのモデルを使います
      *  ・行頭に // を付けるとその機体は無効になります
@@ -29,11 +30,16 @@
         ["Boeing KC-767", "https://raw.githubusercontent.com/OC135/test8/refs/heads/main/kc767aircraft.json", "9107"],
         ["Kawasaki C-1", "https://raw.githubusercontent.com/OC135/test8/refs/heads/main/c1aircraft.json", "9108"],
         ["NAMC YS-11A", "https://raw.githubusercontent.com/OC135/test8/refs/heads/main/ys11aaircraft.json", "9109"],
-        // ["機体名", "https://raw.githubusercontent.com/ユーザー/リポジトリ/refs/heads/main/aircraft.json", "9110"],
+        ["Type10 MBT", "https://raw.githubusercontent.com/OC135/test8/refs/heads/main/type10aircraft.json", "9110", "", "", "Ground Vehicles"],
+        ["Type16 MGS", "https://raw.githubusercontent.com/OC135/test8/refs/heads/main/type16aircraft.json", "9111", "", "", "Ground Vehicles"],
+        // ["機体名", "https://raw.githubusercontent.com/ユーザー/リポジトリ/refs/heads/main/aircraft.json", "0000"],
     ];
 
     // Extra Vehicles のパネルを待つ最大時間(ms)。超えたら専用ボタンにフォールバック
     const EXTRAS_WAIT_MS = 30000;
+
+    // カテゴリ名を省略した機体が入る欄
+    const DEFAULT_CATEGORY = "Aircraft";
 
     /* ------------------------------------------------------------------ */
 
@@ -286,38 +292,56 @@
         return li.firstChild && li.firstChild.nodeType === 3 ? li.firstChild.textContent.trim() : "";
     }
 
+    const normTitle = (s) => (s || "").toLowerCase().replace(/\s+/g, "");
+
+    // 指定カテゴリの <ul> を返す。Extra Vehicles 側に無ければ自前のカテゴリを作る
+    function findSublist(panel, title) {
+        const cats = Array.from(panel.querySelectorAll(":scope > li.geofs-list-collapsible-item"));
+        const about = cats.find(li => categoryTitle(li) === "About");
+        const real = cats.filter(li => !li.hasAttribute("data-addon-category"));
+        const t = normTitle(title);
+
+        // 完全一致 → 部分一致（"Ground" と "Ground Vehicles" の違いを吸収）の順に探す
+        const cat = real.find(li => normTitle(categoryTitle(li)) === t)
+            || real.find(li => {
+                const c = normTitle(categoryTitle(li));
+                return c && (c.includes(t) || t.includes(c));
+            });
+        if (cat) return cat.querySelector("ul.geofs-collapsible");
+
+        // まだ読み込み中（"About" がまだ無い）なら次の機会に回す
+        if (!about) return null;
+
+        let own = cats.find(li => li.getAttribute("data-addon-category") === title);
+        if (!own) {
+            own = document.createElement("li");
+            own.className = "geofs-list-collapsible-item";
+            own.setAttribute("data-addon-category", title);
+            own.appendChild(document.createTextNode(title === DEFAULT_CATEGORY ? "Add-on Aircraft" : title));
+            const sub = document.createElement("ul");
+            sub.className = "geofs-collapsible";
+            own.appendChild(sub);
+            panel.insertBefore(own, about);
+        }
+        return own.querySelector("ul.geofs-collapsible");
+    }
+
     function ensureEntriesInExtras() {
         const panel = document.querySelector(".geofs-extras-list");
         if (!panel) return false;
 
         const cats = Array.from(panel.querySelectorAll(":scope > li.geofs-list-collapsible-item"));
-        const aircraftCat = cats.find(li => categoryTitle(li) === "Aircraft");
-        const about = cats.find(li => categoryTitle(li) === "About");
-        if (!aircraftCat && !about) return false;
+        const loading = !cats.some(li => categoryTitle(li) === DEFAULT_CATEGORY || categoryTitle(li) === "About");
+        if (loading) return false;
 
-        let sublist;
-        if (aircraftCat) {
-            sublist = aircraftCat.querySelector("ul.geofs-collapsible");
-        } else {
-            let own = panel.querySelector("[data-addon-category]");
-            if (!own) {
-                own = document.createElement("li");
-                own.className = "geofs-list-collapsible-item";
-                own.setAttribute("data-addon-category", "1");
-                own.appendChild(document.createTextNode("Add-on Aircraft"));
-                const sub = document.createElement("ul");
-                sub.className = "geofs-collapsible";
-                own.appendChild(sub);
-                panel.insertBefore(own, about);
-            }
-            sublist = own.querySelector("ul.geofs-collapsible");
-        }
-        if (!sublist) return false;
-
-        for (const [name, url, id, mpModel, mpLowModel] of AIRCRAFT_LIST) {
-            const already = Array.from(sublist.querySelectorAll("[data-addon-entry]"))
+        for (const [name, url, id, mpModel, mpLowModel, category] of AIRCRAFT_LIST) {
+            const already = Array.from(panel.querySelectorAll("[data-addon-entry]"))
                 .some(e => e.getAttribute("data-addon-json") === url);
             if (already) continue;
+
+            const sublist = findSublist(panel, category || DEFAULT_CATEGORY);
+            if (!sublist) continue;
+
             const entry = createEntry(name, url, id, mpModel, mpLowModel);
             const before = Array.from(sublist.children).find(
                 c => c.tagName === "LI" && c.textContent.localeCompare(name, undefined, { sensitivity: "base" }) > 0
@@ -350,6 +374,7 @@
 
     /* ------------------------------------------------------------------ *
      *  UI 2: 専用ボタン（Extra Vehicles が無い場合のフォールバック）
+     *  ※ こちらはカテゴリ分けをせず、全機体を1つの欄に並べる
      * ------------------------------------------------------------------ */
     function setupStandaloneUI() {
         const aircraftButton = document.querySelector('button[data-toggle-panel=".geofs-aircraft-list"]');
