@@ -32,6 +32,8 @@
         ["NAMC YS-11A", "https://raw.githubusercontent.com/OC135/test8/refs/heads/main/ys11aaircraft.json", "9109"],
         ["Type10 MBT", "https://raw.githubusercontent.com/OC135/test8/refs/heads/main/type10aircraft.json", "9110", "", "", "Ground Vehicles"],
         ["Type16 MGS", "https://raw.githubusercontent.com/OC135/test8/refs/heads/main/type16aircraft.json", "9111", "", "", "Ground Vehicles"],
+        ["M1128 Stryker MGS", "https://raw.githubusercontent.com/OC135/test8/refs/heads/main/m1128aircraft.json", "9112", "", "", "Ground Vehicles"],
+        ["M1A2 Abrams MBT", "https://raw.githubusercontent.com/OC135/test8/refs/heads/main/m1a2aircraft.json", "9113", "", "", "Ground Vehicles"],
         // ["機体名", "https://raw.githubusercontent.com/ユーザー/リポジトリ/refs/heads/main/aircraft.json", "0000"],
     ];
 
