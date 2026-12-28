@@ -30,16 +30,10 @@
         ["Boeing KC-767", "https://raw.githubusercontent.com/OC135/test8/refs/heads/main/kc767aircraft.json", "9107"],
         ["Kawasaki C-1", "https://raw.githubusercontent.com/OC135/test8/refs/heads/main/c1aircraft.json", "9108"],
         ["NAMC YS-11A", "https://raw.githubusercontent.com/OC135/test8/refs/heads/main/ys11aaircraft.json", "9109"],
-        ["Type10 MBT", "https://raw.githubusercontent.com/OC135/test8/refs/heads/main/type10aircraft.json", "9110", "", "", "Ground Vehicles"],
-        ["Type16 MGS", "https://raw.githubusercontent.com/OC135/test8/refs/heads/main/type16aircraft.json", "9111", "", "", "Ground Vehicles"],
-        ["Type25 RCV", "https://raw.githubusercontent.com/OC135/test8/refs/heads/main/type25aircraft.json", "9115", "", "", "Ground Vehicles"],
-        ["Type99 SPH", "https://raw.githubusercontent.com/OC135/test8/refs/heads/main/type99aircraft.json", "9116", "", "", "Ground Vehicles"],
         ["HMV", "https://raw.githubusercontent.com/OC135/test8/refs/heads/main/hmvaircraft.json", "9117", "", "", "Ground Vehicles"],
         ["HMV Cargo Bed", "https://raw.githubusercontent.com/OC135/test8/refs/heads/main/hmvcvaircraft.json", "9118", "", "", "Ground Vehicles"],
         ["HMV Open Top", "https://raw.githubusercontent.com/OC135/test8/refs/heads/main/hmvotaircraft.json", "9119", "", "", "Ground Vehicles"],
-        ["M1128 Stryker MGS", "https://raw.githubusercontent.com/OC135/test8/refs/heads/main/m1128aircraft.json", "9112", "", "", "Ground Vehicles"],
-        ["M1A2 Abrams MBT", "https://raw.githubusercontent.com/OC135/test8/refs/heads/main/m1a2aircraft.json", "9113", "", "", "Ground Vehicles"],
-        ["T-90M Arena-M MBT", "https://raw.githubusercontent.com/OC135/test8/refs/heads/main/t90maircraft.json", "9114", "", "", "Ground Vehicles"],
+        ["SAM Car", "https://raw.githubusercontent.com/OC135/test8/refs/heads/main/shortsamcaraircraft.json", "9120", "", "", "Ground Vehicles"],
         // ["機体名", "https://raw.githubusercontent.com/ユーザー/リポジトリ/refs/heads/main/aircraft.json", "0000"],
     ];
 
