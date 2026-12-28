@@ -33,7 +33,8 @@
         ["HMV", "https://raw.githubusercontent.com/OC135/test8/refs/heads/main/hmvaircraft.json", "9117", "", "", "Ground Vehicles"],
         ["HMV Cargo Bed", "https://raw.githubusercontent.com/OC135/test8/refs/heads/main/hmvcvaircraft.json", "9118", "", "", "Ground Vehicles"],
         ["HMV Open Top", "https://raw.githubusercontent.com/OC135/test8/refs/heads/main/hmvotaircraft.json", "9119", "", "", "Ground Vehicles"],
-        ["SAM Car", "https://raw.githubusercontent.com/OC135/test8/refs/heads/main/shortsamcaraircraft.json", "9120", "", "", "Ground Vehicles"],
+        ["31/2t Track", "https://raw.githubusercontent.com/OC135/test8/refs/heads/main/312ttrackaircraft.json", "9120", "", "", "Ground Vehicles"],
+        ["SAM Car", "https://raw.githubusercontent.com/OC135/test8/refs/heads/main/shortsamcaraircraft.json", "9121", "", "", "Ground Vehicles"],
         // ["機体名", "https://raw.githubusercontent.com/ユーザー/リポジトリ/refs/heads/main/aircraft.json", "0000"],
     ];
 
