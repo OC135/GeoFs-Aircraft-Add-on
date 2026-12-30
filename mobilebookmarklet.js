@@ -1,0 +1,1 @@
+javascript:(()=>{const u='https://raw.githubusercontent.com/OC135/GeoFs-Aircraft-Add-on/refs/heads/main/main.js';fetch(u+'?t='+Date.now()).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.text()}).then(c=>{const s=document.createElement('script');s.textContent=c;document.body.appendChild(s)}).catch(e=>alert('読み込み失敗: '+e.message))})();
