@@ -37,6 +37,7 @@
         ["3 1/2t Track", "https://raw.githubusercontent.com/OC135/test8/refs/heads/main/312ttrackaircraft.json", "9120", "", "", "Ground Vehicles"],
         ["SAM Car", "https://raw.githubusercontent.com/OC135/test8/refs/heads/main/shortsamcaraircraft.json", "9121", "", "", "Ground Vehicles"],
         ["Type11 Radar Track", "https://raw.githubusercontent.com/OC135/test8/refs/heads/main/type11radaraircraft.json", "9122", "", "", "Ground Vehicles"],
+        ["Heavy Wheeled Recovery Vehicle", "https://raw.githubusercontent.com/OC135/test8/refs/heads/main/recoveryntaircraft.json", "9124", "", "", "Ground Vehicles"],
         // ["機体名", "https://raw.githubusercontent.com/ユーザー/リポジトリ/refs/heads/main/aircraft.json", "0000"],
     ];
 
