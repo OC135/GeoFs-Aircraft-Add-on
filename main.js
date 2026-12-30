@@ -30,6 +30,7 @@
         ["Boeing KC-767", "https://raw.githubusercontent.com/OC135/test8/refs/heads/main/kc767aircraft.json", "9107"],
         ["Kawasaki C-1", "https://raw.githubusercontent.com/OC135/test8/refs/heads/main/c1aircraft.json", "9108"],
         ["NAMC YS-11A", "https://raw.githubusercontent.com/OC135/test8/refs/heads/main/ys11aaircraft.json", "9109"],
+        ["Fuji UH-1J", "https://raw.githubusercontent.com/OC135/test8/refs/heads/main/uh1jaircraft.json", "9123"],
         ["HMV", "https://raw.githubusercontent.com/OC135/test8/refs/heads/main/hmvaircraft.json", "9117", "", "", "Ground Vehicles"],
         ["HMV Cargo Bed", "https://raw.githubusercontent.com/OC135/test8/refs/heads/main/hmvcvaircraft.json", "9118", "", "", "Ground Vehicles"],
         ["HMV Open Top", "https://raw.githubusercontent.com/OC135/test8/refs/heads/main/hmvotaircraft.json", "9119", "", "", "Ground Vehicles"],
