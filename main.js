@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         GeoFS Extra Vehicles Add-on Loader
-// @version      5.2
-// @description  aircraft.json の raw URL・名前・機体ID・カテゴリを1行書くだけで、GeoFS Extra Vehicles の一覧に機体を追加する。導入者同士ならマルチプレイでも機体モデルとギアの出入りが見える（ギアドアは常時表示）
+// @version      5.3
+// @description  aircraft.json の raw URL・名前・機体ID・カテゴリを1行書くだけで、GeoFS Extra Vehicles の一覧に機体を追加する。導入者同士ならマルチプレイでも機体モデルとギアの出入りが見える（ギアドアは常時表示）。aircraft.json に multiplayerSync がある機体は、レーダーやランチャーの動きも見える
 // @match        https://geo-fs.com/geofs.php*
 // @match        https://*.geo-fs.com/geofs.php*
 // @icon         https://www.google.com/s2/favicons?sz=64&domain=geo-fs.com
@@ -38,6 +38,7 @@
         ["SAM Car", "https://raw.githubusercontent.com/OC135/test8/refs/heads/main/shortsamcaraircraft.json", "9121", "", "", "Ground Vehicles"],
         ["Type11 Radar Track", "https://raw.githubusercontent.com/OC135/test8/refs/heads/main/type11radaraircraft.json", "9122", "", "", "Ground Vehicles"],
         ["Heavy Wheeled Recovery Vehicle", "https://raw.githubusercontent.com/OC135/test8/refs/heads/main/recoveryntaircraft.json", "9124", "", "", "Ground Vehicles"],
+        ["SAM Track", "https://raw.githubusercontent.com/OC135/test8/refs/heads/main/type11launcheraircraft.json", "9125", "", "", "Ground Vehicles"],
         // ["機体名", "https://raw.githubusercontent.com/ユーザー/リポジトリ/refs/heads/main/aircraft.json", "0000"],
     ];
 
@@ -179,6 +180,7 @@
                 isPremium: false,
                 community: false,
                 gearNodes: collectGearNodes(def), // ギア出し入れで表示切替するノード（ドア除く）
+                sync: collectSync(def),           // レーダー・ランチャーなどの動きの同期（無い機体は null）
                 __addon: true
             };
             putRecord(id);
@@ -221,8 +223,155 @@
         log("着陸装置の表示切り替えフックを設置");
     }
 
+    /* ------------------------------------------------------------------ *
+     *  マルチプレイ: レーダー・ランチャーなどの動きを同期する
+     *  aircraft.json に次の1行がある機体だけが対象
+     *    "multiplayerSync": {"values": ["値の名前", ...], "wrap": ["回り続ける角度の値の名前", ...]}
+     *  ・送る側: 自機の値を、位置と一緒に送るデータ (st) に axv として足す
+     *  ・見る側: 同じ aircraft.json の animations を使い、相手のモデルのノードを動かす
+     *  ・送る側も見る側も、このアドオン (5.3以降) が必要
+     * ------------------------------------------------------------------ */
+    const SYNC_DELAY_MS = 900;    // 受信の間隔を滑らかにつなぐための遅れ
+    let syncHookInstalled = false;
+
+    function collectSync(def) {
+        const ac = def[0], conf = ac.multiplayerSync;
+        if (!conf || !Array.isArray(conf.values) || !conf.values.length) return null;
+        const root = (ac.parts || []).find(p => p.name === "root" || p.type === "root") || {};
+        const parts = [];
+        for (const p of (ac.parts || [])) {
+            if (!p.node) continue;
+            const anims = (p.animations || []).filter(a => conf.values.includes(a.value) && /^(rotate|translate|show)$/.test(a.type));
+            if (anims.length) parts.push({ node: p.node, anims: anims });
+        }
+        return {
+            values: conf.values,
+            wrap: conf.values.map(n => (conf.wrap || []).includes(n)),
+            zup: !!(root.forceZup || (root.gltf2model && root.gltf2model.forceZup)),
+            parts: parts
+        };
+    }
+
+    // 送る側: 自機の今の値
+    function ownSyncValues() {
+        const inst = geofs.aircraft && geofs.aircraft.instance;
+        const conf = inst && inst.definition && inst.definition.multiplayerSync;
+        if (!conf || !Array.isArray(conf.values)) return null;
+        return conf.values.map(n => {
+            const v = Number(geofs.animation.values[n]);
+            return isFinite(v) ? Number(v.toFixed(Math.abs(v) < 2 ? 3 : 1)) : 0;
+        });
+    }
+
+    // 見る側: 届いた値をためる
+    function pushSyncSample(u, e) {
+        const rec = mpRecords[u.aircraft], sync = rec && rec.sync, a = e && e.st && e.st.axv;
+        if (!sync || !Array.isArray(a) || a.length !== sync.values.length) return;
+        if (!a.every(v => typeof v === "number" && isFinite(v) && Math.abs(v) < 1e6) || !isFinite(e.ti)) return;
+        let b = u.__sync;
+        if (!b || b.id !== u.aircraft) b = u.__sync = { id: u.aircraft, s: [], at: 0, clk: null, now: 0, model: null };
+        const last = b.s[b.s.length - 1];
+        if (last && e.ti <= last.t) {
+            if (last.t - e.ti < 10000) return;    // 同じ物・古い物は捨てる
+            b.s.length = 0; b.clk = null;
+        }
+        const v = a.slice(), l = b.s[b.s.length - 1], l2 = b.s[b.s.length - 2];
+        if (l) for (let i = 0; i < v.length; i++) {
+            if (!sync.wrap[i]) continue;
+            // 360度をまたぐ時は、それまでの回り方に一番近い向きへつなぐ
+            const want = l2 ? (l.v[i] - l2.v[i]) / (l.t - l2.t) * Math.min(e.ti - l.t, 4000) : 0;
+            const d = v[i] - l.v[i];
+            v[i] = l.v[i] + d + 360 * Math.round((want - d) / 360);
+        }
+        b.s.push({ t: e.ti, v: v });
+        if (b.s.length > 6) b.s.shift();
+        b.at = Date.now();
+    }
+
+    // 見る側: 今表示する値 (届いた値の間をつなぐ)
+    function syncValuesNow(b, sync) {
+        const now = Date.now(), s = b.s, n = s.length, last = s[n - 1];
+        const dt = Math.min(now - (b.now || now), 500); b.now = now;
+        const want = last.t + (now - b.at) - SYNC_DELAY_MS;
+        if (b.clk === null || Math.abs(want - b.clk) > 3000) b.clk = want;
+        else { b.clk += dt; b.clk += (want - b.clk) * Math.min(1, dt / 1500); }
+        const t = b.clk;
+        if (n === 1 || t <= s[0].t) return s[0].v;
+        if (t >= last.t) {
+            const p = s[n - 2], k = Math.min(t - last.t, 1500) / (last.t - p.t);
+            return last.v.map((v, i) => sync.wrap[i] ? v + (v - p.v[i]) * k : v);    // 回り続ける物だけ少し先まで進める
+        }
+        let i = n - 2;
+        while (i > 0 && s[i].t > t) i--;
+        const k = (t - s[i].t) / (s[i + 1].t - s[i].t);
+        return s[i].v.map((v, j) => v + (s[i + 1].v[j] - v) * k);
+    }
+
+    // 見る側: 相手のモデルのノードを動かす (計算の順番は GeoFS の自機と同じ)
+    function applySync(u) {
+        const rec = mpRecords[u.aircraft], sync = rec && rec.sync, b = u.__sync, m = u.model;
+        if (!sync || !b || b.id !== u.aircraft || !b.s.length || !m || !m.getNode) return;
+        const val = syncValuesNow(b, sync);
+        if (b.model === m && b.shown && val.every((v, i) => Math.abs(v - b.shown[i]) < 0.0005)) return;
+        let ok = false;
+        for (const p of sync.parts) {
+            const node = m.getNode(p.node);
+            if (!node) continue;
+            ok = true;
+            let R = M33.identity(), P = [0, 0, 0], moved = false;
+            for (const a of p.anims) {
+                let v = val[sync.values.indexOf(a.value)];
+                if (a.gt !== undefined) v = v > a.gt ? 1 : 0;
+                if (a.lt !== undefined) v = v < a.lt ? 1 : 0;
+                v = v * (a.ratio || 1) + (a.offset || 0);
+                if (a.fmin !== undefined && v < a.fmin) v = a.fmin;
+                if (a.fmax !== undefined && v > a.fmax) v = a.fmax;
+                if (a.type === "show") { node.show = v > 0; continue; }
+                moved = true;
+                if (a.type === "rotate") R = M33[(a.frame === "parent" ? "rotationParentFrame" : "rotation") + a.axis](R, v * Math.PI / 180);
+                else {
+                    const x = Array.isArray(a.axis) ? a.axis : [a.axis === "X" ? 1 : 0, a.axis === "Y" ? 1 : 0, a.axis === "Z" ? 1 : 0];
+                    P = [P[0] + x[0] * v, P[1] + x[1] * v, P[2] + x[2] * v];
+                }
+            }
+            if (moved) geofs.api.setNodeRotationTranslationScale(node, R, P, [1, 1, 1], sync.zup);
+        }
+        if (ok) { b.model = m; b.shown = val; }    // モデルの読み込み前なら次の回にやり直す
+    }
+
+    function installSyncHook() {
+        if (syncHookInstalled || !window.multiplayer || !multiplayer.User || !geofs.ajax || !geofs.ajax.post) return;
+        syncHookInstalled = true;
+        const post = geofs.ajax.post;
+        geofs.ajax.post = function (url, data) {
+            try {
+                if (typeof url === "string" && url.indexOf("/update") >= 0 && data && data.st && data.co) {
+                    const v = ownSyncValues();
+                    if (v) data.st.axv = v;
+                }
+            } catch (e) { /* 送信を止めないため無視 */ }
+            return post.apply(this, arguments);
+        };
+        const userUpdate = multiplayer.User.prototype.update;
+        multiplayer.User.prototype.update = function (e, fromMap) {
+            const r = userUpdate.apply(this, arguments);
+            try { if (!fromMap) pushSyncSample(this, e); } catch (x) { /* 描画を止めないため無視 */ }
+            return r;
+        };
+        const mpUpdate = multiplayer.update;
+        multiplayer.update = function () {
+            const r = mpUpdate.apply(this, arguments);
+            for (const k in multiplayer.visibleUsers) {
+                try { applySync(multiplayer.visibleUsers[k]); } catch (e) { /* 描画を止めないため無視 */ }
+            }
+            return r;
+        };
+        log("レーダー・ランチャーの同期フックを設置");
+    }
+
     function registerAll() {
         installGearHook();
+        installSyncHook();
         for (const [name, url, id, mpModel, mpLowModel] of AIRCRAFT_LIST) {
             registerForMultiplayer(name, url, id, mpModel, mpLowModel);
         }
