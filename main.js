@@ -40,6 +40,7 @@
         ["Heavy Wheeled Recovery Vehicle", "https://raw.githubusercontent.com/OC135/test8/refs/heads/main/recoveryntaircraft.json", "9124", "", "", "Ground Vehicles"],
         ["SAM Track", "https://raw.githubusercontent.com/OC135/test8/refs/heads/main/type11launcheraircraft.json", "9125", "", "", "Ground Vehicles"],
         ["Type19 WSPH", "https://raw.githubusercontent.com/OC135/test8/refs/heads/main/type19aircraft.json", "9126", "", "", "Ground Vehicles"],
+        ["Wagon Car", "https://raw.githubusercontent.com/OC135/test8/refs/heads/main/wagonaircraft.json", "9127", "", "", "Ground Vehicles"],
         // ["機体名", "https://raw.githubusercontent.com/ユーザー/リポジトリ/refs/heads/main/aircraft.json", "0000"],
     ];
 
